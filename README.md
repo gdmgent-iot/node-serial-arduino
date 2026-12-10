@@ -1,13 +1,11 @@
 # W11 — Seriële communicatie tussen Node.js en Arduino
 
-Deze demo stuurt vanuit een webformulier een servohoek naar een Arduino en toont het antwoord van de Arduino in de terminal. Node.js draait op een pc, Mac of Raspberry Pi. De communicatie met de Arduino loopt via de USB-seriële poort.
+We bouwen een webformulier waarmee Node.js een servohoek naar een Arduino stuurt en de Arduino een antwoord teruggeeft. Node.js draait op een pc, Mac of Raspberry Pi; de Arduino is via USB aangesloten. De startcode opent de seriële poort en toont de webpagina, maar verstuurt of verwerkt de hoek nog niet.
 
 ## Inhoud
 
-- `arduino/ServoSerial/ServoSerial.ino`: uitgewerkte Arduino-sketch.
-- `arduino/ServoSerialStarter/ServoSerialStarter.ino`: startcode voor de les.
-- `interface/app.js`: uitgewerkte Express-app.
-- `interface/starter.js`: startcode voor de les.
+- `arduino/ServoSerial/ServoSerial.ino`: Arduino-startcode met TODO's.
+- `interface/app.js`: Express-startcode met TODO's.
 - `interface/ports.js`: beschikbare seriële poorten tonen.
 
 ## Benodigdheden en aansluiting
@@ -48,29 +46,25 @@ De Raspberry Pi is hier de **host**: daarop draait dezelfde Node.js-app en de Ar
    npm start
    ```
 
-5. Open [http://localhost:3000](http://localhost:3000). Kies een hoek van 0 tot 180 graden en klik op **Draaien**. In de terminal verschijnt `Arduino: OK <hoek>`.
+5. Open [http://localhost:3000](http://localhost:3000). Na het openen of resetten van het bord kan `Arduino: READY` in de terminal verschijnen. Druk op de resetknop als het bord bij het openen van de poort niet herstart. Bij **Draaien** logt de app voorlopig alleen `Nog niet verzonden: <hoek>`; dat is de code die we samen aanvullen.
 
-## Samen coderen vanuit de startcode
+## TODO's voor de les
 
-Upload `arduino/ServoSerialStarter/ServoSerialStarter.ino` en start op de host de startapp. Gebruik op macOS/Linux/Raspberry Pi bijvoorbeeld `SERIAL_PORT=/dev/cu.usbmodemXXXX npm run start:starter`; op Windows PowerShell zet je eerst `$env:SERIAL_PORT = "COM3"` en voer je daarna `npm run start:starter` uit. De startcode opent de seriële verbinding en toont `READY`. De TODO's in beide bestanden begeleiden deze stappen:
-
-1. Valideer de hoek in de HTTP-route.
-2. Stuur de hoek als tekst met een afsluitende newline, bijvoorbeeld met `arduinoPort.write(...)`.
-3. Lees op Arduino een volledige regel, controleer 0–180 en draai de servo.
-4. Stuur een bevestiging terug met `Serial.println()` en lees die met `ReadlineParser`.
-
-De uitgewerkte bestanden zijn beschikbaar om na het tinkeren te vergelijken.
+1. Controleer in `interface/app.js` dat de gekozen hoek een geheel getal van 0 tot 180 is en dat de poort open is.
+2. Verstuur de hoek als tekst met een afsluitende newline (`\n`).
+3. Lees in `arduino/ServoSerial/ServoSerial.ino` een volledige regel, valideer de hoek en stuur de servo aan.
+4. Stuur met `Serial.println()` een bevestiging terug. De `ReadlineParser` in Node.js leest die regel en toont hem in de terminal.
 
 ## Serieel protocol
 
-Beide kanten gebruiken **9600 baud**. Elk bericht is één tekstregel, afgesloten met `\n`:
+Het beoogde protocol gebruikt aan beide kanten **9600 baud**. Elk bericht is één tekstregel, afgesloten met `\n`:
 
 ```text
 Node.js  → Arduino: 90\n
 Arduino → Node.js: OK 90\n
 ```
 
-De Arduino accepteert alleen gehele getallen van 0 tot 180. Bij ongeldige invoer antwoordt hij `ERR angle`. De browserroute valideert ook, zodat een handmatig HTTP-verzoek geen ongeldige hoek doorstuurt.
+Na het invullen van de TODO's accepteert de Arduino alleen gehele getallen van 0 tot 180. Bij ongeldige invoer antwoordt hij `ERR angle`. De browserroute moet dezelfde grenzen controleren.
 
 ## Problemen oplossen
 

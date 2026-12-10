@@ -17,6 +17,7 @@ const arduinoPort = new SerialPort({
   autoOpen: false,
 });
 
+// Een regel van Arduino verschijnt als één bericht.
 const lines = arduinoPort.pipe(new ReadlineParser({ delimiter: "\n" }));
 lines.on("data", (line) => console.log("Arduino:", line.trim()));
 arduinoPort.on("error", (error) => console.error("Seriële fout:", error.message));
@@ -30,27 +31,12 @@ app.get("/", (_req, res) => {
 });
 
 app.post("/draaien", (req, res) => {
-  const text = req.body.degrees;
-  if (typeof text !== "string" || !/^\d{1,3}$/.test(text)) {
-    return res.status(400).send("Geef een gehele hoek van 0 tot 180.");
-  }
-
-  const angle = Number(text);
-  if (angle > 180) {
-    return res.status(400).send("Geef een gehele hoek van 0 tot 180.");
-  }
-  if (!arduinoPort.isOpen) {
-    return res.status(503).send("De Arduino is niet verbonden.");
-  }
-
-  // Eén bericht = één regel. De Arduino wacht op deze newline.
-  arduinoPort.write(`${angle}\n`, (error) => {
-    if (error) {
-      console.error("Schrijven mislukt:", error.message);
-      return res.status(503).send("Verzenden naar Arduino mislukt.");
-    }
-    res.redirect(303, "/");
-  });
+  const angle = req.body.degrees;
+  // TODO 1: controleer dat angle een geheel getal van 0 t/m 180 is.
+  // TODO 2: controleer of arduinoPort.isOpen waar is.
+  // TODO 3: verstuur angle als tekst met een newline (\n).
+  console.log("Nog niet verzonden:", angle);
+  res.redirect(303, "/");
 });
 
 arduinoPort.open((error) => {
