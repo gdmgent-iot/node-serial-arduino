@@ -1,40 +1,66 @@
 import express from "express";
-import path from "path";
-import bodyParser from "body-parser";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { SerialPort } from "serialport";
 import { ReadlineParser } from "@serialport/parser-readline";
 
-// create a serial port
+const portPath = process.env.SERIAL_PORT;
+if (!portPath) {
+  console.error("Stel SERIAL_PORT in. Zoek de poort met: npm run ports");
+  process.exit(1);
+}
+
+const folder = path.dirname(fileURLToPath(import.meta.url));
 const arduinoPort = new SerialPort({
-  path: "/dev/cu.usbmodem11202",
+  path: portPath,
   baudRate: 9600,
+  autoOpen: false,
 });
 
-// create an express app
+const lines = arduinoPort.pipe(new ReadlineParser({ delimiter: "\n" }));
+lines.on("data", (line) => console.log("Arduino:", line.trim()));
+arduinoPort.on("error", (error) => console.error("Seriële fout:", error.message));
+
 const app = express();
-const folderTemplate = path.resolve("templates");
+app.use(express.urlencoded({ extended: false }));
+app.use(express.static(path.join(folder, "public")));
 
-// serve static files from the public directory
-app.use(express.static("public"));
-app.use(bodyParser.urlencoded({ extended: true }));
-
-// serve the homepage
-app.get("/", (req, res) => {
-  res.sendFile(path.join(folderTemplate, "home.html"));
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(folder, "templates", "home.html"));
 });
 
 app.post("/draaien", (req, res) => {
-  // hoek ophalen
-  const angle = req.body.degrees;
+  const text = req.body.degrees;
+  if (typeof text !== "string" || !/^\d{1,3}$/.test(text)) {
+    return res.status(400).send("Geef een gehele hoek van 0 tot 180.");
+  }
 
-  // send the angle to the Arduino
-  arduinoPort.write(`${angle}\n`);
+  const angle = Number(text);
+  if (angle > 180) {
+    return res.status(400).send("Geef een gehele hoek van 0 tot 180.");
+  }
+  if (!arduinoPort.isOpen) {
+    return res.status(503).send("De Arduino is niet verbonden.");
+  }
 
-  // send a response to the client
-  res.send(`Draaien naar ${angle} graden`);
+  // Eén bericht = één regel. De Arduino wacht op deze newline.
+  arduinoPort.write(`${angle}\n`, (error) => {
+    if (error) {
+      console.error("Schrijven mislukt:", error.message);
+      return res.status(503).send("Verzenden naar Arduino mislukt.");
+    }
+    res.redirect(303, "/");
+  });
 });
 
-// start the server
-app.listen(3000, () => {
-  console.log("Server started on http://localhost:3000");
+arduinoPort.open((error) => {
+  if (error) {
+    console.error(`Kan ${portPath} niet openen:`, error.message);
+    process.exitCode = 1;
+    return;
+  }
+  app.listen(3000, () => {
+    console.log("Webinterface: http://localhost:3000");
+    console.log(`Seriële poort: ${portPath} (9600 baud)`);
+  });
 });

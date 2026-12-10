@@ -1,9 +1,6 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    font-family: sans-serif;
-}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 2rem; font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 34rem; margin: auto; }
+form { display: grid; gap: .75rem; }
+input, button { font: inherit; padding: .5rem; }
+button { cursor: pointer; }

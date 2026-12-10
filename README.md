@@ -1,86 +1,87 @@
-# Servo Interface Application
+# W11 — Seriële communicatie tussen Node.js en Arduino
 
-This application provides a web interface to control a servo motor connected to an Arduino. It uses Express.js for the server, SerialPort for communication with the Arduino, and serves static files and templates for the web interface.
+Deze demo stuurt vanuit een webformulier een servohoek naar een Arduino en toont het antwoord van de Arduino in de terminal. Node.js draait op een pc, Mac of Raspberry Pi. De communicatie met de Arduino loopt via de USB-seriële poort.
 
-## Project Structure
+## Inhoud
 
+- `arduino/ServoSerial/ServoSerial.ino`: uitgewerkte Arduino-sketch.
+- `arduino/ServoSerialStarter/ServoSerialStarter.ino`: startcode voor de les.
+- `interface/app.js`: uitgewerkte Express-app.
+- `interface/starter.js`: startcode voor de les.
+- `interface/ports.js`: beschikbare seriële poorten tonen.
+
+## Benodigdheden en aansluiting
+
+Arduino met USB-kabel, computer of Raspberry Pi met Node.js 18+, Arduino IDE en optioneel een kleine servo. Verbind het stuursignaal van de servo met **D9**, voeding met **5V** en massa met **GND**. Controleer de pinout en het stroomverbruik van jouw servo. Gebruik bij een servo die meer stroom vraagt een aparte geschikte 5V-voeding en verbind de massa's. Zonder servo kun je de seriële berichten en bevestigingen nog steeds testen.
+
+De Raspberry Pi is hier de **host**: daarop draait dezelfde Node.js-app en de Arduino is via USB aangesloten. Gebruik geen directe GPIO-UART-verbinding zonder eerst de spanningsniveaus en bekabeling te controleren.
+
+## Voorbereiden
+
+1. Clone deze repository:
+
+   ```bash
+   git clone https://github.com/gdmgent-iot/node-serial-arduino.git
+   cd node-serial-arduino
+   ```
+
+   Open `arduino/ServoSerial/ServoSerial.ino` in de Arduino IDE. Kies het juiste bord en de juiste poort, upload de sketch en sluit daarna de seriële monitor.
+2. Installeer de Node-afhankelijkheden:
+
+   ```bash
+   cd interface
+   npm ci
+   npm run ports
+   ```
+
+3. Neem de poortnaam van de Arduino over. Op macOS is dat vaak `/dev/cu.usbmodem...`, op Linux/Raspberry Pi `/dev/ttyACM0` of `/dev/ttyUSB0`, en op Windows `COM3` of een ander COM-nummer. De naam kan na opnieuw aansluiten veranderen.
+4. Start de app vanuit de map `interface`:
+
+   macOS, Linux of Raspberry Pi:
+   ```bash
+   SERIAL_PORT=/dev/cu.usbmodemXXXX npm start
+   ```
+
+   Windows PowerShell:
+   ```powershell
+   $env:SERIAL_PORT = "COM3"
+   npm start
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000). Kies een hoek van 0 tot 180 graden en klik op **Draaien**. In de terminal verschijnt `Arduino: OK <hoek>`.
+
+## Samen coderen vanuit de startcode
+
+Upload `arduino/ServoSerialStarter/ServoSerialStarter.ino` en start op de host de startapp. Gebruik op macOS/Linux/Raspberry Pi bijvoorbeeld `SERIAL_PORT=/dev/cu.usbmodemXXXX npm run start:starter`; op Windows PowerShell zet je eerst `$env:SERIAL_PORT = "COM3"` en voer je daarna `npm run start:starter` uit. De startcode opent de seriële verbinding en toont `READY`. De TODO's in beide bestanden begeleiden deze stappen:
+
+1. Valideer de hoek in de HTTP-route.
+2. Stuur de hoek als tekst met een afsluitende newline, bijvoorbeeld met `arduinoPort.write(...)`.
+3. Lees op Arduino een volledige regel, controleer 0–180 en draai de servo.
+4. Stuur een bevestiging terug met `Serial.println()` en lees die met `ReadlineParser`.
+
+De uitgewerkte bestanden zijn beschikbaar om na het tinkeren te vergelijken.
+
+## Serieel protocol
+
+Beide kanten gebruiken **9600 baud**. Elk bericht is één tekstregel, afgesloten met `\n`:
+
+```text
+Node.js  → Arduino: 90\n
+Arduino → Node.js: OK 90\n
 ```
-servo-interface/
-├── .gitignore
-├── app.js
-├── package.json
-├── public/
-│   └── ...
-├── templates/
-│   └── home.html
-└── ...
-```
 
-## Setup Instructions
+De Arduino accepteert alleen gehele getallen van 0 tot 180. Bij ongeldige invoer antwoordt hij `ERR angle`. De browserroute valideert ook, zodat een handmatig HTTP-verzoek geen ongeldige hoek doorstuurt.
 
-1. **Clone the Repository**:
-    First, clone the repository to your local machine using the following command:
+## Problemen oplossen
 
-    ```bash
-    git clone https://github.com/yourusername/servo-interface.git
-    ```
+- **Poort niet gevonden:** voer `npm run ports` opnieuw uit en controleer USB-kabel, bord en poort. Een laadkabel zonder datadraden werkt niet.
+- **Poort bezet:** sluit de Arduino seriële monitor of een andere app die dezelfde poort gebruikt.
+- **Geen reactie:** controleer dat beide kanten 9600 baud gebruiken en dat elk bericht op `\n` eindigt. Sommige borden resetten wanneer de poort geopend wordt; wacht op `READY`.
+- **Servo beweegt niet:** controleer D9, voeding, massa en servo-pinout. Test eerst of `OK <hoek>` terugkomt.
+- **Linux/Raspberry Pi permission denied:** controleer de rechten op de seriële poort en de passende systeemgroep; meld je opnieuw aan na een groepswijziging.
 
-2. **Navigate to the Project Directory**:
-    Change your working directory to the project folder:
+## Bronnen
 
-    ```bash
-    cd servo-interface
-    ```
-
-3. **Install Node.js Dependencies**:
-    Install the required Node.js packages using `npm`:
-
-    ```bash
-    npm install
-    ```
-
-4. **Connect the Arduino**:
-    Ensure your Arduino is connected to your computer via USB and note the port it is connected to (e.g., `/dev/cu.usbmodem11202`).
-
-5. **Update Serial Port Path**:
-    In the `app.js` file, update the `path` property of the `SerialPort` configuration to match your Arduino's port:
-
-    ```js
-    const arduinoPort = new SerialPort({
-      path: "/dev/cu.usbmodem11202", // Update this path
-      baudRate: 9600,
-    });
-    ```
-
-6. **Start the Server**:
-    Start the Express.js server:
-
-    ```bash
-    npm start
-    ```
-
-7. **Access the Application**:
-    Open your web browser and navigate to `http://localhost:3000` to view the application.
-
-## Usage
-
-- **Home Page**:
-    The home page provides a form to input the desired angle for the servo motor. Submit the form to send the angle to the Arduino and control the servo motor.
-
-## File Descriptions
-
-- **app.js**: Main server file that sets up the Express.js server, handles routes, and communicates with the Arduino.
-- **package.json**: Contains the project metadata and dependencies.
-- **public/**: Directory for static files (e.g., CSS, JavaScript).
-- **templates/**: Directory for HTML templates.
-
-## Dependencies
-
-- **express**: Web framework for Node.js.
-- **path**: Node.js module for handling file paths.
-- **body-parser**: Middleware for parsing request bodies.
-- **serialport**: Library for serial communication with the Arduino.
-
-## License
-
-This project is licensed under the MIT License.
+- [Node SerialPort documentatie](https://serialport.io/docs/)
+- [Arduino Serial referentie](https://docs.arduino.cc/language-reference/en/functions/communication/serial/)
+- [Arduino Servo bibliotheek](https://docs.arduino.cc/libraries/servo/)
