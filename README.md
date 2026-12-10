@@ -1,12 +1,13 @@
 # W11 — Seriële communicatie tussen Node.js en Arduino
 
-Deze demo stuurt vanuit een webformulier een servohoek naar een Arduino en toont het antwoord van de Arduino in de terminal. Node.js draait op een pc, Mac of Raspberry Pi. De communicatie met de Arduino loopt via de USB-seriële poort.
+Deze demo stuurt vanuit een webformulier een servohoek naar een Arduino en toont het antwoord van de Arduino in de terminal. Node.js draait op een pc, Mac of Raspberry Pi; de Arduino is via USB aangesloten.
 
 ## Inhoud
 
 - `arduino/ServoSerial/ServoSerial.ino`: Arduino-sketch.
 - `interface/app.js`: Express-app.
 - `interface/ports.js`: beschikbare seriële poorten tonen.
+- `interface/.env.example`: voorbeeld voor jouw lokale `.env`.
 
 ## Benodigdheden en aansluiting
 
@@ -16,55 +17,50 @@ De Raspberry Pi is hier de **host**: daarop draait dezelfde Node.js-app en de Ar
 
 ## Voorbereiden
 
-1. Clone deze repository:
+1. Open deze projectmap en upload `arduino/ServoSerial/ServoSerial.ino` met de Arduino IDE. Kies het juiste bord en de juiste USB-poort. Sluit na het uploaden de seriële monitor.
+
+2. Open een terminal in `interface`, installeer de bibliotheken en zoek de Arduino-poort:
 
    ```bash
-   git clone https://github.com/gdmgent-iot/node-serial-arduino.git
-   cd node-serial-arduino
-   ```
-
-   Open `arduino/ServoSerial/ServoSerial.ino` in de Arduino IDE. Kies het juiste bord en de juiste poort, upload de sketch en sluit daarna de seriële monitor.
-2. Installeer de Node-afhankelijkheden:
-
-   ```bash
-   cd interface
    npm ci
    npm run ports
    ```
 
-3. Neem de poortnaam van de Arduino over. Op macOS is dat vaak `/dev/cu.usbmodem...`, op Linux/Raspberry Pi `/dev/ttyACM0` of `/dev/ttyUSB0`, en op Windows `COM3` of een ander COM-nummer. De naam kan na opnieuw aansluiten veranderen.
-4. Start de app vanuit de map `interface`:
+   `npm ci` installeert de Node-bibliotheken uit `package.json`. De `.env` is alleen voor instellingen zoals jouw poortnaam; zet daar geen bibliotheken in.
 
-   macOS, Linux of Raspberry Pi:
-   ```bash
-   SERIAL_PORT=/dev/cu.usbmodemXXXX npm start
+3. Maak in de map `interface` een kopie van `.env.example` en noem die `.env`. Vul daarin de poort in die `npm run ports` toont. Bijvoorbeeld:
+
+   ```dotenv
+   SERIAL_PORT=/dev/cu.usbmodem101
    ```
 
-   Windows PowerShell:
-   ```powershell
-   $env:SERIAL_PORT = "COM3"
+   Op Linux/Raspberry Pi kan dat bijvoorbeeld `/dev/ttyACM0` zijn; op Windows `COM3`. Neem altijd de naam van jouw eigen bord over. Het stukje achter `=` is het enige dat je hier moet aanpassen.
+
+4. Start de app op elk platform met hetzelfde commando:
+
+   ```bash
    npm start
    ```
 
-5. Open [http://localhost:3000](http://localhost:3000). Kies een hoek van 0 tot 180 graden en klik op **Draaien**. In de terminal verschijnt `Arduino: OK <hoek>`.
+5. Open [http://localhost:3000](http://localhost:3000). Na het openen of resetten van het bord kan `Arduino: READY` in de terminal verschijnen. Druk op de resetknop als het bord bij het openen van de poort niet herstart. Kies een hoek en klik op **Draaien**. In de terminal verschijnt bijvoorbeeld `Arduino: OK 90`.
 
 ## Wat we samen coderen
 
-1. Controleer in de HTTP-route of de gekozen hoek een geheel getal van 0 tot 180 is.
-2. Verstuur die hoek als tekst met een afsluitende newline.
-3. Lees op Arduino een volledige regel, valideer de hoek en stuur de servo aan.
-4. Stuur met `Serial.println()` een bevestiging terug en lees die met `ReadlineParser`.
+1. Controleer in `interface/app.js` dat de gekozen hoek een geheel getal van 0 tot 180 is en dat de poort open is.
+2. Verstuur de hoek als tekst met een afsluitende newline (`\n`).
+3. Lees in `arduino/ServoSerial/ServoSerial.ino` een volledige regel, valideer de hoek en stuur de servo aan.
+4. Stuur met `Serial.println()` een bevestiging terug. De `ReadlineParser` in Node.js leest die regel en toont hem in de terminal.
 
 ## Serieel protocol
 
-Beide kanten gebruiken **9600 baud**. Elk bericht is één tekstregel, afgesloten met `\n`:
+Het protocol gebruikt aan beide kanten **9600 baud**. Elk bericht is één tekstregel, afgesloten met `\n`:
 
 ```text
 Node.js  → Arduino: 90\n
 Arduino → Node.js: OK 90\n
 ```
 
-De Arduino accepteert alleen gehele getallen van 0 tot 180. Bij ongeldige invoer antwoordt hij `ERR angle`. De browserroute valideert ook, zodat een handmatig HTTP-verzoek geen ongeldige hoek doorstuurt.
+De Arduino accepteert alleen gehele getallen van 0 tot 180. Bij ongeldige invoer antwoordt hij `ERR angle`. De browserroute controleert dezelfde grenzen.
 
 ## Problemen oplossen
 

@@ -1,16 +1,18 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { config } from "dotenv";
 import { SerialPort } from "serialport";
 import { ReadlineParser } from "@serialport/parser-readline";
 
-const portPath = process.env.SERIAL_PORT;
+const folder = path.dirname(fileURLToPath(import.meta.url));
+config({ path: path.join(folder, ".env") });
+const portPath = process.env.SERIAL_PORT?.trim();
 if (!portPath) {
-  console.error("Stel SERIAL_PORT in. Zoek de poort met: npm run ports");
+  console.error("Vul SERIAL_PORT in interface/.env in. Zoek de poort met: npm run ports");
   process.exit(1);
 }
 
-const folder = path.dirname(fileURLToPath(import.meta.url));
 const arduinoPort = new SerialPort({
   path: portPath,
   baudRate: 9600,
