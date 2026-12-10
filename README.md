@@ -1,4 +1,4 @@
-# W11 — Seriële communicatie tussen Node.js en Arduino
+# W11: Seriële communicatie tussen Node.js en Arduino
 
 We bouwen een webformulier waarmee Node.js een servohoek naar een Arduino stuurt en de Arduino een antwoord teruggeeft. Node.js draait op een pc, Mac of Raspberry Pi; de Arduino is via USB aangesloten. De startcode opent de seriële poort en toont de webpagina, maar verstuurt of verwerkt de hoek nog niet.
 
@@ -61,8 +61,8 @@ De Raspberry Pi is hier de **host**: daarop draait dezelfde Node.js-app en de Ar
 Het beoogde protocol gebruikt aan beide kanten **9600 baud**. Elk bericht is één tekstregel, afgesloten met `\n`:
 
 ```text
-Node.js  → Arduino: 90\n
-Arduino → Node.js: OK 90\n
+Node.js stuurt: 90\n
+Arduino antwoordt: OK 90\n
 ```
 
 Na het invullen van de TODO's accepteert de Arduino alleen gehele getallen van 0 tot 180. Bij ongeldige invoer antwoordt hij `ERR angle`. De browserroute moet dezelfde grenzen controleren.
