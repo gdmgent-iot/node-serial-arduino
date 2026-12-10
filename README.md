@@ -4,10 +4,8 @@ Deze demo stuurt vanuit een webformulier een servohoek naar een Arduino en toont
 
 ## Inhoud
 
-- `arduino/ServoSerial/ServoSerial.ino`: uitgewerkte Arduino-sketch.
-- `arduino/ServoSerialStarter/ServoSerialStarter.ino`: startcode voor de les.
-- `interface/app.js`: uitgewerkte Express-app.
-- `interface/starter.js`: startcode voor de les.
+- `arduino/ServoSerial/ServoSerial.ino`: Arduino-sketch.
+- `interface/app.js`: Express-app.
 - `interface/ports.js`: beschikbare seriële poorten tonen.
 
 ## Benodigdheden en aansluiting
@@ -50,16 +48,12 @@ De Raspberry Pi is hier de **host**: daarop draait dezelfde Node.js-app en de Ar
 
 5. Open [http://localhost:3000](http://localhost:3000). Kies een hoek van 0 tot 180 graden en klik op **Draaien**. In de terminal verschijnt `Arduino: OK <hoek>`.
 
-## Samen coderen vanuit de startcode
+## Wat we samen coderen
 
-Upload `arduino/ServoSerialStarter/ServoSerialStarter.ino` en start op de host de startapp. Gebruik op macOS/Linux/Raspberry Pi bijvoorbeeld `SERIAL_PORT=/dev/cu.usbmodemXXXX npm run start:starter`; op Windows PowerShell zet je eerst `$env:SERIAL_PORT = "COM3"` en voer je daarna `npm run start:starter` uit. De startcode opent de seriële verbinding en toont `READY`. De TODO's in beide bestanden begeleiden deze stappen:
-
-1. Valideer de hoek in de HTTP-route.
-2. Stuur de hoek als tekst met een afsluitende newline, bijvoorbeeld met `arduinoPort.write(...)`.
-3. Lees op Arduino een volledige regel, controleer 0–180 en draai de servo.
-4. Stuur een bevestiging terug met `Serial.println()` en lees die met `ReadlineParser`.
-
-De uitgewerkte bestanden zijn beschikbaar om na het tinkeren te vergelijken.
+1. Controleer in de HTTP-route of de gekozen hoek een geheel getal van 0 tot 180 is.
+2. Verstuur die hoek als tekst met een afsluitende newline.
+3. Lees op Arduino een volledige regel, valideer de hoek en stuur de servo aan.
+4. Stuur met `Serial.println()` een bevestiging terug en lees die met `ReadlineParser`.
 
 ## Serieel protocol
 
