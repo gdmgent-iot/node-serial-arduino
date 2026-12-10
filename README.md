@@ -7,6 +7,7 @@ We bouwen een webformulier waarmee Node.js een servohoek naar een Arduino stuurt
 - `arduino/ServoSerial/ServoSerial.ino`: Arduino-startcode met TODO's.
 - `interface/app.js`: Express-startcode met TODO's.
 - `interface/ports.js`: beschikbare seriële poorten tonen.
+- `interface/.env.example`: voorbeeld voor jouw lokale `.env`.
 
 ## Benodigdheden en aansluiting
 
@@ -16,33 +17,33 @@ De Raspberry Pi is hier de **host**: daarop draait dezelfde Node.js-app en de Ar
 
 ## Voorbereiden
 
-1. Clone deze repository:
+1. Clone de repo en upload `arduino/ServoSerial/ServoSerial.ino` met de Arduino IDE. Kies het juiste bord en de juiste USB-poort. Sluit na het uploaden de seriële monitor.
 
    ```bash
    git clone https://github.com/gdmgent-iot/node-serial-arduino.git
-   cd node-serial-arduino
+   cd node-serial-arduino/interface
    ```
 
-   Open `arduino/ServoSerial/ServoSerial.ino` in de Arduino IDE. Kies het juiste bord en de juiste poort, upload de sketch en sluit daarna de seriële monitor.
-2. Installeer de Node-afhankelijkheden:
+2. Installeer de bibliotheken en zoek de Arduino-poort:
 
    ```bash
-   cd interface
    npm ci
    npm run ports
    ```
 
-3. Neem de poortnaam van de Arduino over. Op macOS is dat vaak `/dev/cu.usbmodem...`, op Linux/Raspberry Pi `/dev/ttyACM0` of `/dev/ttyUSB0`, en op Windows `COM3` of een ander COM-nummer. De naam kan na opnieuw aansluiten veranderen.
-4. Start de app vanuit de map `interface`:
+   `npm ci` installeert de Node-bibliotheken uit `package.json`. De `.env` is alleen voor instellingen zoals jouw poortnaam; zet daar geen bibliotheken in.
 
-   macOS, Linux of Raspberry Pi:
-   ```bash
-   SERIAL_PORT=/dev/cu.usbmodemXXXX npm start
+3. Maak in de map `interface` een kopie van `.env.example` en noem die `.env`. Vul daarin de poort in die `npm run ports` toont. Bijvoorbeeld:
+
+   ```dotenv
+   SERIAL_PORT=/dev/cu.usbmodem101
    ```
 
-   Windows PowerShell:
-   ```powershell
-   $env:SERIAL_PORT = "COM3"
+   Op Linux/Raspberry Pi kan dat bijvoorbeeld `/dev/ttyACM0` zijn; op Windows `COM3`. Neem altijd de naam van jouw eigen bord over. Het stukje achter `=` is het enige dat je hier moet aanpassen.
+
+4. Start de app op elk platform met hetzelfde commando:
+
+   ```bash
    npm start
    ```
 
